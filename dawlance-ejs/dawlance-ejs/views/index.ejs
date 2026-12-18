@@ -1,0 +1,55 @@
+<!-- Banner image under the header -->
+<img
+  src="https://www.dawlance.com.pk/medias/Dawlance-Wedding-Vati-KV-final.jpg.webp?context=bWFzdGVyfGltYWdlc3wxMDg4NTg0fGltYWdlL3dlYnB8YUdVekwyZzBPUzh4TXpjeU1ETXlOemMwT1RZMk1pOUVZWGRzWVc1alpWOVhaV1JrYVc1bklGWmhkR2xmUzFaZlptbHVZV3d1YW5CbkxuZGxZbkF8ZjFiYTdhY2RkZWNiMGE3Y2I5ODFmOTE2ZTk0ZmFkMDQ0OTJlYTY0NTVlOTFhNDhhZGZiODU3YWY3YTcxZTE1OQ"
+  class="img-fluid w-100"
+  alt="Dawlance banner"
+/>
+
+<section class="container my-4">
+  <h1 class="h3 mb-3">Our Products</h1>
+
+  <!-- ===== TASK 1: CSS-only category filter =====
+     The radio buttons MUST come before the grid (same parent), because the CSS rule
+     uses the ~ selector to reach the cards that come after the checked radio button. -->
+  <input type="radio" class="btn-check" name="category" id="cat-all" value="all" checked />
+  <label class="btn btn-outline-secondary filter-label me-2 mb-3" for="cat-all">All</label>
+  <% categories.forEach(function (c) { %>
+  <input type="radio" class="btn-check" name="category" id="cat-<%= c.id %>" value="<%= c.id %>" />
+  <label class="btn btn-outline-secondary filter-label me-2 mb-3" for="cat-<%= c.id %>"><%= c.label %></label>
+  <% }); %>
+
+  <!-- ===== TASK 3: search box and sort button ===== -->
+  <div class="d-flex gap-2 mb-4">
+    <input
+      type="text"
+      id="search-box"
+      class="form-control"
+      placeholder="Search products by name"
+    />
+    <button type="button" id="sort-button" class="btn btn-dark text-nowrap">
+      Sort by price
+    </button>
+  </div>
+
+  <!-- TASK 3: shown instead of the grid when no card matches -->
+  <p id="no-products" class="d-none fs-5">No products found</p>
+
+  <!-- Bootstrap grid: 1 card per row on phones, 2 from 768px, 4 from 992px -->
+  <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4 product-grid">
+    <% products.forEach(function (p) { %>
+    <div class="col" data-category="<%= p.category %>">
+      <div class="card h-100">
+        <a href="/product/<%= p.id %>"
+          ><img src="<%= p.image %>" class="card-img-top" alt="<%= p.name %>"
+        /></a>
+        <div class="card-body d-flex flex-column">
+          <h5 class="card-title"><%= p.name %></h5>
+          <p class="price text-danger fw-bold">Rs <%= p.price.toLocaleString("en-US") %></p>
+          <!-- mt-auto pushes the button to the bottom of the card -->
+          <button class="btn btn-danger mt-auto">Add to Cart</button>
+        </div>
+      </div>
+    </div>
+    <% }); %>
+  </div>
+</section>

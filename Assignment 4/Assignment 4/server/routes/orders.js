@@ -2,7 +2,8 @@
 // POST /api/orders -> place an order. Only for logged-in users (requireLogin middleware).
 
 const express = require("express");
-const pool = require("../db");
+const Product = require("../models/Product");
+const Order = require("../models/Order");
 const { requireLogin } = require("../middleware");
 
 const router = express.Router();
@@ -14,7 +15,8 @@ const phonePattern = /^03[0-9]{9}$/;
 
 // requireLogin runs first. If the token is missing or bad, it answers 401 and this function never runs.
 router.post("/", requireLogin, async (req, res) => {
-  const { customerName, email, phone, address, items } = req.body;
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const { customerName, email, phone, address, items } = body;
 
   // ----- Check the delivery details -----
   if (!namePattern.test(String(customerName || "").trim())) {
@@ -35,8 +37,8 @@ router.post("/", requireLogin, async (req, res) => {
     return res.status(400).json({ error: "The cart is empty." });
   }
   for (const item of items) {
-    const quantityIsFine = Number.isInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 10;
-    if (!Number.isInteger(item.productId) || !quantityIsFine) {
+    const quantityIsFine = item && Number.isInteger(item.quantity) && item.quantity >= 1 && item.quantity <= 10;
+    if (!item || !Number.isInteger(item.productId) || !quantityIsFine) {
       return res.status(400).json({ error: "Each item needs a product id and a quantity from 1 to 10." });
     }
   }
@@ -46,36 +48,31 @@ router.post("/", requireLogin, async (req, res) => {
     // not from the browser, because the browser could send a fake price. -----
     const orderLines = [];
     let total = 0;
+    const products = await Product.find({ _id: { $in: items.map((item) => item.productId) } }).lean();
+    const productsById = new Map(products.map((product) => [product._id, product]));
 
     for (const item of items) {
-      const result = await pool.query("SELECT id, price FROM products WHERE id = $1", [item.productId]);
+      const product = productsById.get(item.productId);
 
-      if (result.rows.length === 0) {
+      if (!product) {
         return res.status(404).json({ error: "Product " + item.productId + " does not exist." });
       }
 
-      const product = result.rows[0];
-      orderLines.push({ productId: product.id, quantity: item.quantity, price: product.price });
+      orderLines.push({ productId: product._id, quantity: item.quantity, price: product.price });
       total = total + product.price * item.quantity;
     }
 
-    // ----- Save the order. req.user.id comes from the token, so the order belongs to the logged-in user. -----
-    const orderResult = await pool.query(
-      `INSERT INTO orders (user_id, customer_name, email, phone, address, total)
-       VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-      [req.user.id, String(customerName).trim(), String(email).trim(), String(phone).trim(), String(address).trim(), total]
-    );
-    const orderId = orderResult.rows[0].id;
+    const order = await Order.create({
+      userId: req.user.id,
+      customerName: String(customerName).trim(),
+      email: String(email).trim(),
+      phone: String(phone).trim(),
+      address: String(address).trim(),
+      items: orderLines,
+      total
+    });
 
-    // ----- Save each product of the order. -----
-    for (const line of orderLines) {
-      await pool.query(
-        "INSERT INTO order_items (order_id, product_id, quantity, price) VALUES ($1, $2, $3, $4)",
-        [orderId, line.productId, line.quantity, line.price]
-      );
-    }
-
-    res.status(201).json({ message: "Order placed.", orderId: orderId, total: total });
+    res.status(201).json({ message: "Order placed.", orderId: order.id, total: total });
   } catch (error) {
     console.log(error);
     res.status(500).json({ error: "Server error." });

@@ -1,0 +1,34 @@
+<div class="container my-4">
+  <!-- TASK 2: CSS Grid with named areas (see .product-layout in style.css) -->
+  <div class="product-layout">
+    <!-- Area "image": the larger product image -->
+    <div class="product-image">
+      <img src="<%= product.image %>" class="img-fluid" alt="<%= product.name %>" />
+    </div>
+
+    <!-- Area "details": name, price, quantity and Add to Cart (this box is sticky) -->
+    <div class="product-details">
+      <h1><%= product.name %></h1>
+      <p class="text-danger fw-bold fs-3">Rs <%= product.price.toLocaleString("en-US") %></p>
+
+      <!-- Quantity selector -->
+      <label for="quantity" class="form-label">Quantity:</label>
+      <input type="number" id="quantity" value="1" min="1" max="10" class="form-control mb-3" />
+
+      <!-- Add to Cart button (does not work yet) -->
+      <button class="btn btn-danger btn-lg">Add to Cart</button>
+    </div>
+
+    <!-- Area "description": long text, so the page scrolls and the sticky box can be seen working -->
+    <section class="product-description">
+      <h2 class="h4">Description</h2>
+      <% if (product.description) { %>
+        <% product.description.forEach(function (paragraph) { %>
+          <p><%= paragraph %></p>
+        <% }); %>
+      <% } else { %>
+        <p>Description coming soon.</p>
+      <% } %>
+    </section>
+  </div>
+</div>

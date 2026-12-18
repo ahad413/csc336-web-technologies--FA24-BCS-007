@@ -3,15 +3,15 @@
 // GET /api/products/:id  -> one product
 
 const express = require("express");
-const pool = require("../db");
+const Product = require("../models/Product");
 
 const router = express.Router();
 
 // List all products from the database.
 router.get("/", async (req, res) => {
   try {
-    const result = await pool.query("SELECT * FROM products ORDER BY id");
-    res.status(200).json(result.rows);
+    const products = await Product.find().sort({ _id: 1 }).lean();
+    res.status(200).json(products.map(({ _id, ...product }) => ({ id: _id, ...product })));
   } catch (error) {
     console.log(error);
     res.status(500).json({ error: "Server error." });
@@ -28,14 +28,15 @@ router.get("/:id", async (req, res) => {
   }
 
   try {
-    const result = await pool.query("SELECT * FROM products WHERE id = $1", [productId]);
+    const product = await Product.findById(productId).lean();
 
     // No row found: the product does not exist.
-    if (result.rows.length === 0) {
+    if (!product) {
       return res.status(404).json({ error: "Product not found." });
     }
 
-    res.status(200).json(result.rows[0]);
+    const { _id, ...details } = product;
+    res.status(200).json({ id: _id, ...details });
   } catch (error) {
     console.log(error);
     res.status(500).json({ error: "Server error." });

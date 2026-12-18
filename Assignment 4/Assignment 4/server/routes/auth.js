@@ -3,9 +3,8 @@
 // POST /api/auth/login    -> check the password and give back a token
 
 const express = require("express");
-const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const pool = require("../db");
+const User = require("../models/User");
 const { JWT_SECRET } = require("../middleware");
 
 const router = express.Router();
@@ -20,9 +19,10 @@ const numberPattern = /[0-9]/;
 
 // Register a new user.
 router.post("/register", async (req, res) => {
-  const name = String(req.body.name || "").trim();
-  const email = String(req.body.email || "").trim().toLowerCase();
-  const password = String(req.body.password || "");
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const name = String(body.name || "").trim();
+  const email = String(body.email || "").trim().toLowerCase();
+  const password = String(body.password || "");
 
   // Check the data. Anything wrong gives 400 (bad request).
   if (!namePattern.test(name)) {
@@ -39,24 +39,19 @@ router.post("/register", async (req, res) => {
   }
 
   try {
-    // Is this email already used?
-    const existing = await pool.query("SELECT id FROM users WHERE email = $1", [email]);
-    if (existing.rows.length > 0) {
-      return res.status(409).json({ error: "This email is already registered." });
-    }
-
-    // Hash the password. The 10 is how much work the hashing does.
-    // The real password is never saved, only the hash.
-    const passwordHash = await bcrypt.hash(password, 10);
-
-    const result = await pool.query(
-      "INSERT INTO users (name, email, password_hash) VALUES ($1, $2, $3) RETURNING id, name, email",
-      [name, email, passwordHash]
-    );
+    const user = new User({ name, email });
+    await user.setPassword(password);
+    await user.save();
 
     // 201 means "created".
-    res.status(201).json({ message: "Account created.", user: result.rows[0] });
+    res.status(201).json({
+      message: "Account created.",
+      user: { id: user.id, name: user.name, email: user.email }
+    });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({ error: "This email is already registered." });
+    }
     console.log(error);
     res.status(500).json({ error: "Server error." });
   }
@@ -64,16 +59,16 @@ router.post("/register", async (req, res) => {
 
 // Log in an existing user.
 router.post("/login", async (req, res) => {
-  const email = String(req.body.email || "").trim().toLowerCase();
-  const password = String(req.body.password || "");
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const email = String(body.email || "").trim().toLowerCase();
+  const password = String(body.password || "");
 
   if (email === "" || password === "") {
     return res.status(400).json({ error: "Email and password are required." });
   }
 
   try {
-    const result = await pool.query("SELECT * FROM users WHERE email = $1", [email]);
-    const user = result.rows[0];
+    const user = await User.findOne({ email }).select("+passwordHash");
 
     // Same message for "no such email" and "wrong password", so nobody can guess which emails exist.
     if (!user) {
@@ -81,7 +76,7 @@ router.post("/login", async (req, res) => {
     }
 
     // compare hashes the typed password and checks it against the saved hash.
-    const passwordIsCorrect = await bcrypt.compare(password, user.password_hash);
+    const passwordIsCorrect = await user.comparePassword(password);
     if (!passwordIsCorrect) {
       return res.status(401).json({ error: "Incorrect email or password." });
     }
