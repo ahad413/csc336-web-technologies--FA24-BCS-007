@@ -1,10 +1,11 @@
 // ===== index.js (homepage) =====
-// Loads products.json with fetch, builds the product cards, and makes "Add to Cart" work.
+// Gets the products from the API with fetch, builds the product cards,
+// and makes "Add to Cart" work.
 
 const productGrid = document.getElementById("product-grid");
 const productsMessage = document.getElementById("products-message");
 
-// This array will hold the products after they are loaded from products.json.
+// This array will hold the products after they arrive from the API.
 let products = [];
 
 // Build one card for each product and put all the cards in the grid.
@@ -51,9 +52,13 @@ function handleAddButtonClick(event) {
   addToCart(clickedProduct, 1);
 }
 
-// Load products.json. fetch gives a promise, and .then runs when the data arrives.
-fetch("products.json")
+// Ask the API for the list of products. fetch gives a promise, and .then runs when the answer arrives.
+fetch("/api/products")
   .then((response) => {
+    // response.ok is false when the server answers with an error code (like 404 or 500).
+    if (!response.ok) {
+      throw new Error("The server answered with status " + response.status);
+    }
     return response.json();
   })
   .then((data) => {
@@ -62,7 +67,7 @@ fetch("products.json")
     showProducts();
   })
   .catch((error) => {
-    // If something goes wrong (file missing, no server), show a message.
+    // If something goes wrong (server not running, database problem), show a message.
     productsMessage.textContent = "Sorry, the products could not be loaded.";
     console.log("Fetch problem:", error);
   });

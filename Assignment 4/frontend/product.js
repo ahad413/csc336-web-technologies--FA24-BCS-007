@@ -1,5 +1,5 @@
 // ===== product.js (product page) =====
-// Reads the product id from the web address, loads that product from products.json,
+// Reads the product id from the web address, asks the API for that one product,
 // shows it, and makes "Add to Cart" work.
 
 const productDetails = document.getElementById("product-details");
@@ -45,20 +45,25 @@ function showProduct(currentProduct) {
   });
 }
 
-// Load products.json, then look for the product with the wanted id.
-fetch("products.json")
+// Ask the API for the product with this id: /api/products/3
+fetch("/api/products/" + wantedId)
   .then((response) => {
+    // The API answers 404 when there is no product with this id.
+    if (response.status === 404) {
+      productMessage.innerHTML = 'Product not found. <a href="index.html">Back to products</a>';
+      return null;
+    }
+
+    if (!response.ok) {
+      throw new Error("The server answered with status " + response.status);
+    }
+
     return response.json();
   })
   .then((data) => {
-    const foundProduct = data.find((product) => {
-      return product.id === wantedId;
-    });
-
-    if (foundProduct) {
-      showProduct(foundProduct);
-    } else {
-      productMessage.innerHTML = 'Product not found. <a href="index.html">Back to products</a>';
+    // data is null when the product was not found (the message is already shown).
+    if (data !== null) {
+      showProduct(data);
     }
   })
   .catch((error) => {
