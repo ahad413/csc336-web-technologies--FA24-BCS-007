@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab 4 - Products</title>
+
+  <style>
+    /* Remove default browser spacing and make width include padding and border */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Page font, background, and centered content using Flexbox */
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f2f4f7;
+      display: flex;
+      justify-content: center;
+      padding: 40px 16px;
+    }
+
+    /* White card that holds the list */
+    main {
+      background-color: white;
+      width: 100%;
+      max-width: 520px;
+      padding: 24px;
+      border: 1px solid #d0d5dd;
+      border-radius: 8px;
+    }
+
+    h1 {
+      font-size: 22px;
+      margin-bottom: 16px;
+    }
+
+    /* Product list without bullets */
+    #product-list {
+      list-style: none;
+    }
+
+    /* Each row: name on the left, price on the right (Flexbox) */
+    #product-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 0;
+      border-bottom: 1px solid #e4e7ec;
+    }
+
+    /* The price is red and does not wrap */
+    .product-price {
+      color: #b42318;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Products</h1>
+
+    <!-- Shows "Loading..." first, or an error message if the fetch fails -->
+    <p id="message">Loading products...</p>
+
+    <!-- The list items are added by JavaScript -->
+    <ul id="product-list"></ul>
+  </main>
+
+  <script>
+    // Select the message paragraph and the list from the page.
+    const message = document.getElementById("message");
+    const productList = document.getElementById("product-list");
+
+    // Add one list item (name + price) for each product in the array.
+    function showProducts(products) {
+      products.forEach((product) => {
+        const listItem = document.createElement("li");
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = product.name;
+
+        const priceSpan = document.createElement("span");
+        priceSpan.className = "product-price";
+        priceSpan.textContent = "Rs " + product.price.toLocaleString("en-US");
+
+        listItem.appendChild(nameSpan);
+        listItem.appendChild(priceSpan);
+        productList.appendChild(listItem);
+      });
+    }
+
+    // Ask the server for the products. fetch gives a promise, and .then runs when the answer arrives.
+    fetch("/api/products")
+      .then((response) => {
+        // response.ok is false when the server answers with an error code.
+        if (!response.ok) {
+          throw new Error("The server answered with status " + response.status);
+        }
+        // Turn the JSON text of the answer into a JavaScript array.
+        return response.json();
+      })
+      .then((products) => {
+        message.textContent = "";
+        showProducts(products);
+      })
+      .catch((error) => {
+        // If something goes wrong (for example the server is not running), show a message.
+        message.textContent = "Sorry, the products could not be loaded.";
+        console.log("Fetch problem:", error);
+      });
+  </script>
+</body>
+</html>
