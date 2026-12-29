@@ -1,0 +1,25 @@
+<%- include('partials/header') %>
+<main class="container my-4">
+  <h1 class="h3 mb-4">Your Cart</h1>
+  <% if (!items.length) { %>
+    <p>Your cart is empty</p><a href="/" class="btn btn-danger">Back to shop</a>
+  <% } else { %>
+  <div class="table-responsive"><table class="table align-middle">
+    <tr><th>Image</th><th>Name</th><th>Price</th><th>Quantity</th><th>Line total</th></tr>
+    <% for (const { product, qty, total } of items) { %>
+    <tr>
+      <td><img src="<%= product.image %>" alt="<%= product.name %>" width="70" /></td>
+      <td><%= product.name %></td>
+      <td>Rs <%= product.price.toFixed(2) %></td>
+      <td><%= qty %></td>
+      <td>Rs <%= total.toFixed(2) %></td>
+    </tr>
+    <% } %>
+  </table></div>
+  <p>Subtotal: Rs <%= subtotal.toFixed(2) %></p>
+  <p>Shipping: <%= shipping ? 'Rs ' + shipping.toFixed(2) : 'Free' %></p>
+  <p class="fw-bold">Grand total: Rs <%= (subtotal + shipping).toFixed(2) %></p>
+  <% if (remaining > 0) { %><p class="text-danger">Add Rs. <%= remaining.toFixed(2) %> more for free shipping</p><% } %>
+  <% } %>
+</main>
+<%- include('partials/footer') %>

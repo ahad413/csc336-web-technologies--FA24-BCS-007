@@ -1,7 +1,7 @@
 const router = require('express').Router();
 const { isValidObjectId } = require('mongoose');
 const Product = require('../models/Product');
-const { Q } = require('../config');
+const { Q, T, SHIPPING } = require('../config');
 
 const findProduct = (id) => (isValidObjectId(id) ? Product.findById(id) : null);
 const without = (cart, id) => cart.filter((i) => i.productId !== id);
@@ -9,6 +9,24 @@ function back(req, res) {
   const ref = req.get('referer');
   res.redirect(ref && URL.canParse(ref) ? new URL(ref).pathname : '/');
 }
+
+router.get('/', async (req, res) => {
+  const cart = req.session.cart || [];
+  const products = await Product.find({ _id: { $in: cart.map((i) => i.productId) } });
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const items = [];
+  for (const { productId, qty } of cart) {
+    const product = byId.get(productId);
+    if (!product || product.stock < 1) continue;
+    const allowed = Math.min(qty, Q, product.stock);
+    items.push({ product, qty: allowed, total: product.price * allowed });
+  }
+  req.session.cart = items.map((i) => ({ productId: i.product.id, qty: i.qty }));
+  res.locals.cartCount = items.reduce((sum, i) => sum + i.qty, 0);
+  const subtotal = items.reduce((sum, i) => sum + i.total, 0);
+  const shipping = subtotal >= T ? 0 : SHIPPING;
+  res.render('cart', { title: 'Your Cart | Dawlance', items, subtotal, shipping, remaining: T - subtotal });
+});
 
 // add and update share the same limit rules
 async function setQty(req, res, isAdd) {
