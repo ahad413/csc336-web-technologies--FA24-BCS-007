@@ -4,11 +4,13 @@ const express = require('express');
 const mongoose = require('mongoose');
 const session = require('express-session');
 const flash = require('connect-flash');
+const { requestLogger, locals } = require('./middleware');
 
 const app = express();
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
+app.use(requestLogger);
 app.use(express.static(path.join(__dirname, 'public')));
 app.get('/favicon.ico', (req, res) => res.sendStatus(204));
 app.use(express.urlencoded({ extended: false }));
@@ -19,10 +21,7 @@ app.use(session({
   cookie: { httpOnly: true, sameSite: 'lax', maxAge: 60 * 60 * 1000 },
 }));
 app.use(flash());
-app.use((req, res, next) => {
-  res.locals.flash = { success: req.flash('success'), error: req.flash('error') };
-  next();
-});
+app.use(locals);
 
 app.use('/', require('./routes/shop'));
 app.use('/cart', require('./routes/cart'));
