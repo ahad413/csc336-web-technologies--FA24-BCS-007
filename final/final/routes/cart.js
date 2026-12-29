@@ -17,8 +17,12 @@ router.get('/', async (req, res) => {
   const items = [];
   for (const { productId, qty } of cart) {
     const product = byId.get(productId);
-    if (!product || product.stock < 1) continue;
+    if (!product || product.stock < 1) {
+      res.locals.flash.error.push(product ? `${product.name} is out of stock and was removed` : 'A product in your cart no longer exists and was removed');
+      continue;
+    }
     const allowed = Math.min(qty, Q, product.stock);
+    if (allowed < qty) res.locals.flash.error.push(`${product.name} was reduced to ${allowed}`);
     items.push({ product, qty: allowed, total: product.price * allowed });
   }
   req.session.cart = items.map((i) => ({ productId: i.product.id, qty: i.qty }));
@@ -62,4 +66,14 @@ async function setQty(req, res, isAdd) {
 }
 
 router.post('/add/:id', (req, res) => setQty(req, res, true));
+router.post('/update/:id', (req, res) => setQty(req, res, false));
+router.post('/remove/:id', (req, res) => {
+  req.session.cart = without(req.session.cart || [], req.params.id);
+  res.redirect('/cart');
+});
+router.post('/clear', (req, res) => {
+  req.session.cart = [];
+  res.redirect('/cart');
+});
+
 module.exports = router;
