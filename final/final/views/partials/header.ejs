@@ -56,4 +56,8 @@
       </nav>
     </header>
 
-    
+    <% for (const type of ['success', 'error']) { %>
+  <% for (const msg of flash[type]) { %>
+    <div class="container mt-3"><div class="alert alert-<%= type === 'error' ? 'danger' : 'success' %> mb-0"><%= msg %></div></div>
+  <% } %>
+<% } %>
