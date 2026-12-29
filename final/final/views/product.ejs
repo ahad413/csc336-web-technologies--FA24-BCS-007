@@ -1,41 +1,17 @@
 <%- include('partials/header') %>
 <main class="container my-4">
-      <!-- On phones the image and details stack; from 768px they sit side by side -->
-      <div class="row g-4">
-        <!-- Left: larger image -->
-        <div class="col-12 col-md-6">
-          <img
-            src="https://www.dawlance.com.pk/media/resize/F01000049100_MDM2_LOW_1.png/1000Wx1000H/image.webp"
-            class="img-fluid"
-            alt="Mega T+ Inverter 10 CO"
-          />
-        </div>
-
-        <!-- Right: details -->
-        <div class="col-12 col-md-6">
-          <h1>Mega T+ Inverter 10 CO</h1>
-          <p class="text-danger fw-bold fs-3">Rs 78,999</p>
-
-          <p>
-            An inverter split AC with 4D airflow, 6-in-1 health filters and a
-            self-cleaning feature. It cools fast and saves electricity.
-          </p>
-
-          <!-- Quantity selector -->
-          <label for="quantity" class="form-label">Quantity:</label>
-          <input
-            type="number"
-            id="quantity"
-            value="1"
-            min="1"
-            max="10"
-            class="form-control mb-3"
-          />
-
-          <!-- Add to Cart button (does not work yet) -->
-          <button class="btn btn-danger btn-lg">Add to Cart</button>
-        </div>
-      </div>
-    </main>
-
-    <%- include('partials/footer') %>
+  <div class="row g-4">
+    <div class="col-12 col-md-6"><img src="<%= product.image %>" class="img-fluid" alt="<%= product.name %>" /></div>
+    <div class="col-12 col-md-6">
+      <h1><%= product.name %></h1>
+      <p class="text-danger fw-bold fs-3">Rs <%= product.price.toFixed(2) %></p>
+      <p class="text-muted">Category: <%= product.category %></p>
+      <p><%= product.description %></p>
+      <p class="fw-bold"><%= product.stock > 0 ? 'In stock' : 'Out of stock' %></p>
+              <label for="quantity" class="form-label">Quantity:</label>
+        <input type="number" id="quantity" value="1" min="1" class="form-control mb-3" />
+        <button class="btn btn-danger btn-lg">Add to Cart</button>
+    </div>
+  </div>
+</main>
+<%- include('partials/footer') %>

@@ -11,6 +11,13 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.get('/favicon.ico', (req, res) => res.sendStatus(204));
 app.use('/', require('./routes/shop'));
 
+app.use((req, res) => res.status(404).render('error', { title: 'Not found', heading: 'Page not found' }));
+app.use((err, req, res, next) => {
+  console.error(err);
+  if (res.headersSent) return next(err);
+  res.status(500).render('error', { title: 'Error', heading: 'Something went wrong' });
+});
+
 mongoose.connect(process.env.MONGO_URI)
   .then(() => {
     console.log('Connected to MongoDB');
